@@ -1,0 +1,25 @@
+package constant
+
+const (
+	CollectionWorkflowInfo       = "workflow-info"
+	CollectionClusterInfo        = "create-cluster-info"
+	CollectionWorkflowLog        = "workflow-log"
+	CollectionClusterLog         = "create-cluster-log"
+	CollectionLoadBalancerDetail = "loadbalancer-detail"
+	CollectionEventLog           = "event-log"
+	CollectionStorageInfo        = "storage-info"
+	CollectionPodState           = "pod-state"
+	CollectionPodStatus          = "pod-status"
+	CollectionCronJobLog         = "cron-job-log"
+	CollectionCronJob            = "cron-job-info"
+	CollectionCertificateInfo    = "certificate-info"
+	CollectionCiMetrics          = "ci-metrics"
+	CollectionHelmService        = "helm-service-log"
+	Success                      = "Success"
+	Aborted                      = "Aborted"
+	NotBuild                     = "NotBuild"
+	Unstable                     = "Unstable"
+	EnvironmentLog               = "environment-log"
+	CollectionReleaseInfo        = "release-info"
+	CollectionRevisonInfo        = "revision-info"
+)

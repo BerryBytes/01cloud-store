@@ -1,0 +1,20 @@
+.idea
+.vscode
+data
+.env
+
+# Env files
+.env.*
+!.env.example
+
+# Go build/test artifacts
+bin/
+dist/
+build/
+coverage.out
+*.test
+*.prof
+
+# OS/editor junk
+.DS_Store
+Thumbs.db
