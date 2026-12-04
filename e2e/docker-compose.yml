@@ -1,0 +1,20 @@
+# Backends for the end-to-end suite: `make e2e` (ports: MONGO_PORT, FIRESTORE_PORT).
+services:
+  mongo:
+    image: mongo:8
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  firestore:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    command: >
+      gcloud emulators firestore start
+      --host-port=0.0.0.0:8080
+      --project=e2e-project
+    ports:
+      - "${FIRESTORE_PORT:-8681}:8080"
