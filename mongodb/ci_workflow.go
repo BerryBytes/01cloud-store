@@ -8,6 +8,7 @@ import (
 	"github.com/berrybytes/01cloud-store/constant"
 	"github.com/berrybytes/01cloud-store/model"
 	"github.com/sirupsen/logrus"
+	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	corev1 "k8s.io/api/core/v1"
 )
@@ -177,7 +178,7 @@ func (c *MongoCiWorkflow) GetBuildImages(namespace string, offset int, limit int
 			temp["repository_name"] = meta.CIRequest.RepositoryImage.Name
 			temp["repository_tag"] = meta.CIRequest.RepositoryImage.Tag
 			temp["author"] = meta.CIRequest.Author
-			temp["created_at"] = meta.Workflow.CreationTimestamp.Time.String()
+			temp["created_at"] = meta.Workflow.CreationTimestamp.String()
 			images = append(images, temp)
 		}
 	}
@@ -185,7 +186,10 @@ func (c *MongoCiWorkflow) GetBuildImages(namespace string, offset int, limit int
 }
 
 func (c *MongoCiWorkflow) DeleteWorkflow(namespace string, workflowId string) error {
-	err := DeleteByNamespace(constant.CollectionWorkflowInfo, namespace)
+	err := DeleteManyByFilter(constant.CollectionWorkflowInfo, bson.D{
+		{Key: "namespace", Value: namespace},
+		{Key: "name", Value: workflowId},
+	})
 	if err != nil {
 		return err
 	}
@@ -238,8 +242,8 @@ func (controller *MongoCiWorkflow) StorePodData(data model.PodLogsData) error {
 		logrus.Debug("Store :: updating record to workflow log")
 		doc["logs"] = append(doc["logs"].(primitive.A), map[string]interface{}{
 			"log":  data.Log.Log,
-			"step": data.Log.LogSteps.Step,
-			"type": data.Log.LogSteps.Type,
+			"step": data.Log.Step,
+			"type": data.Log.Type,
 		})
 		err = UpdateData(constant.CollectionWorkflowLog, doc, data.Name)
 		return err
@@ -252,8 +256,8 @@ func (controller *MongoCiWorkflow) StorePodData(data model.PodLogsData) error {
 			"type":      data.Type,
 			"logs": []interface{}{map[string]interface{}{
 				"log":  data.Log.Log,
-				"step": data.Log.LogSteps.Step,
-				"type": data.Log.LogSteps.Type,
+				"step": data.Log.Step,
+				"type": data.Log.Type,
 			}},
 		}
 		err = CreateData(constant.CollectionWorkflowLog, out)

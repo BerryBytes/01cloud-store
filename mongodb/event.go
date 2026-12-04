@@ -2,6 +2,7 @@ package mongodb
 
 import (
 	"github.com/berrybytes/01cloud-store/constant"
+	"go.mongodb.org/mongo-driver/bson"
 	v1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
@@ -29,7 +30,11 @@ func (c *MongoEvent) StoreEventData(data *v1.Event) error {
 }
 
 func (c *MongoEvent) DeleteEventData(namespace string) error {
-	err := DeleteByNamespace(constant.CollectionEventLog, namespace)
+	err := DeleteManyByFilter(constant.CollectionEventLog, bson.D{{Key: "$or", Value: []interface{}{
+		bson.D{{Key: "namespace", Value: namespace}},
+		bson.D{{Key: "Namespace", Value: namespace}},
+		bson.D{{Key: "metadata.namespace", Value: namespace}},
+	}}})
 	if err != nil {
 		return err
 	}

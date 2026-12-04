@@ -22,7 +22,7 @@ func (c *MongoPodState) GetAddOnState(namespace string) ([]map[string]interface{
 	}
 	var events []map[string]interface{}
 	for _, doc := range q {
-		if strings.Contains(doc["podname"].(string), "addon") {
+		if strings.Contains(str(doc, "podname"), "addon") {
 			events = append(events, doc)
 		}
 	}
@@ -38,31 +38,21 @@ func (c *MongoPodState) GetEnvironmentState(namespace string) ([]map[string]inte
 	var envState = "Pending"
 	containerReady := map[string]bool{}
 	for _, doc := range q {
-		if !strings.HasPrefix(doc["podname"].(string), "dns") {
-			if !strings.Contains(doc["podname"].(string), "addon") {
-				if v, ok := doc["label_key"]; ok && v != nil && v.(string) == "env" {
-					envState = doc["status"].(string)
-				}
-				log.Debug("Store :: environment state", doc)
-				if doc["status"].(string) == "Running" {
-					if conditions, ok := doc["condition"]; ok && conditions != nil {
-						for _, value := range conditions.(primitive.A) {
-							var key = value.(map[string]interface{})["name"].(string)
-							if lastValue, ok := containerReady[key]; ok {
-								if ready, ok := value.(map[string]interface{})["ready"]; ok && !lastValue && ready.(bool) {
-									containerReady[key] = ready.(bool)
-								}
-							} else {
-								if ready, ok := value.(map[string]interface{})["ready"]; ok {
-									containerReady[key] = ready.(bool)
-								}
-							}
-						}
-					}
-				}
-			}
-			events = append(events, doc)
+		podName := str(doc, "podname")
+		if strings.HasPrefix(podName, "dns") {
+			continue
 		}
+		if !strings.Contains(podName, "addon") {
+			if str(doc, "label_key") == "env" {
+				envState = str(doc, "status")
+			}
+			log.Debug("Store :: environment state", doc)
+			if str(doc, "status") == "Running" {
+				conditions, _ := doc["condition"].(primitive.A)
+				collectReadiness(containerReady, conditions, "ready")
+			}
+		}
+		events = append(events, doc)
 	}
 	ready := len(containerReady) > 0
 	for _, value := range containerReady {
@@ -79,7 +69,7 @@ func (c *MongoPodState) GetPodStatus(namespace string) ([]map[string]interface{}
 	}
 	var events []map[string]interface{}
 	for _, doc := range q {
-		if !strings.HasPrefix(doc["podname"].(string), "dns") {
+		if !strings.HasPrefix(str(doc, "podname"), "dns") {
 			events = append(events, doc)
 		}
 	}

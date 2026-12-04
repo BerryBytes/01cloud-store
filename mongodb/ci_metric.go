@@ -6,6 +6,7 @@ import (
 	"github.com/berrybytes/01cloud-store/constant"
 	"github.com/berrybytes/01cloud-store/model"
 	log "github.com/sirupsen/logrus"
+	"go.mongodb.org/mongo-driver/bson"
 )
 
 type MongoCImetric struct {
@@ -69,9 +70,6 @@ func (controller *MongoCImetric) UpdateMetrics(name string, metric string) error
 }
 
 func (controller *MongoCImetric) DeleteMetrics(namespace string) error {
-	err := DeleteByNamespace(constant.CollectionCiMetrics, namespace)
-	if err != nil {
-		return err
-	}
-	return nil
+	// Metrics documents are keyed by name (== namespace); they have no namespace field.
+	return DeleteManyByFilter(constant.CollectionCiMetrics, bson.D{{Key: "name", Value: namespace}})
 }

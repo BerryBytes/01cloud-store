@@ -32,7 +32,13 @@ func (c *FirePodState) GetAddOnState(namespace string) ([]map[string]interface{}
 		log.Error("Store :: ", err)
 		return nil, err
 	}
-	return data, nil
+	var addons []map[string]interface{}
+	for _, item := range data {
+		if strings.Contains(str(item, "podname"), "addon") {
+			addons = append(addons, item)
+		}
+	}
+	return addons, nil
 }
 
 func (c *FirePodState) GetEnvironmentState(namespace string) ([]map[string]interface{}, string, bool, error) {
@@ -51,43 +57,25 @@ func (c *FirePodState) GetEnvironmentState(namespace string) ([]map[string]inter
 	var envState = "Pending"
 	containerReady := map[string]bool{}
 	for _, item := range data {
-		if !strings.HasPrefix(item["podname"].(string), "dns") {
-			if !strings.Contains(item["podname"].(string), fmt.Sprintf("%s-%s", gCloudNS, "addon")) {
-				if v, ok := item["label_key"]; ok && v != nil && v.(string) == "env" {
-					envState = item["status"].(string)
-				}
-				if item["status"].(string) == "Running" {
-					if conditions, ok := item["condition"]; ok {
-						for _, value := range conditions.([]interface{}) {
-							var key = value.(map[string]interface{})["name"].(string)
-							if lastValue, ok := containerReady[key]; ok {
-								if ready, ok := value.(map[string]interface{})["ready"]; ok && !lastValue && ready.(bool) {
-									containerReady[key] = ready.(bool)
-								}
-							} else {
-								if ready, ok := value.(map[string]interface{})["ready"]; ok {
-									containerReady[key] = ready.(bool)
-								}
-							}
-						}
-					} else if conditions, ok := item["Condition"]; ok {
-						for _, value := range conditions.([]interface{}) {
-							var key = value.(map[string]interface{})["name"].(string)
-							if lastValue, ok := containerReady[key]; ok {
-								if ready, ok := value.(map[string]interface{})["Ready"]; ok && !lastValue && ready.(bool) {
-									containerReady[key] = ready.(bool)
-								}
-							} else {
-								if ready, ok := value.(map[string]interface{})["Ready"]; ok {
-									containerReady[key] = ready.(bool)
-								}
-							}
-						}
-					}
+		podName := str(item, "podname")
+		if strings.HasPrefix(podName, "dns") {
+			continue
+		}
+		if !strings.Contains(podName, "addon") {
+			if str(item, "label_key") == "env" {
+				envState = str(item, "status")
+			}
+			if str(item, "status") == "Running" {
+				if conditions, ok := item["condition"]; ok {
+					conds, _ := conditions.([]interface{})
+					collectReadiness(containerReady, conds, "ready")
+				} else if conditions, ok := item["Condition"]; ok {
+					conds, _ := conditions.([]interface{})
+					collectReadiness(containerReady, conds, "Ready")
 				}
 			}
-			events = append(events, item)
 		}
+		events = append(events, item)
 	}
 	ready := len(containerReady) > 0
 	for _, value := range containerReady {
@@ -110,7 +98,7 @@ func (c *FirePodState) GetPodStatus(namespace string) ([]map[string]interface{},
 	}
 	var events []map[string]interface{}
 	for _, item := range data {
-		if !strings.HasPrefix(item["podname"].(string), "dns") {
+		if !strings.HasPrefix(str(item, "podname"), "dns") {
 			events = append(events, item)
 		}
 	}

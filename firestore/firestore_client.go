@@ -79,7 +79,7 @@ func SaveOne(cName, dName string, data interface{}) error {
 func Get(cName string, options model.GetOptions) ([]map[string]interface{}, error) {
 	ctx := context.Background()
 	fsClient := FireStoreClient()
-	var query firestore.Query = fsClient.Collection(cName).Query
+	query := fsClient.Collection(cName).Query
 	for _, singleQuery := range options.Query {
 		if len(singleQuery.QueryKey) > 0 && len(singleQuery.QueryValue) > 0 {
 			query = query.Where(singleQuery.QueryKey, "==", singleQuery.QueryValue)
@@ -190,4 +190,59 @@ func ConvertDataToMap(data interface{}) (map[string]interface{}, error) {
 		return nil, errors.New("can't convert interface{} to map")
 	}
 	return res, nil
+}
+
+// DeleteDoc deletes a document by id. Deleting a missing document is not an error.
+func DeleteDoc(cName, dName string) error {
+	mutex.Lock()
+	defer mutex.Unlock()
+	_, err := FireStoreClient().Collection(cName).Doc(dName).Delete(context.Background())
+	if err != nil {
+		log.Error("Store :: ", err)
+	}
+	return err
+}
+
+// DeleteWhere deletes every document whose field equals value.
+func DeleteWhere(cName, field string, value interface{}) error {
+	ctx := context.Background()
+	mutex.Lock()
+	defer mutex.Unlock()
+	docs, err := FireStoreClient().Collection(cName).Where(field, "==", value).Documents(ctx).GetAll()
+	if err != nil {
+		log.Error("Store :: ", err)
+		return err
+	}
+	for _, d := range docs {
+		if _, err := d.Ref.Delete(ctx); err != nil {
+			log.Error("Store :: ", err)
+			return err
+		}
+	}
+	return nil
+}
+
+// str returns m[key] as a string, or "" when it is missing or not a string.
+func str(m map[string]interface{}, key string) string {
+	s, _ := m[key].(string)
+	return s
+}
+
+// collectReadiness folds container statuses into ready (name -> ready). A
+// container counts as ready once any status reports it ready.
+func collectReadiness(ready map[string]bool, conditions []interface{}, readyKey string) {
+	for _, value := range conditions {
+		cond, ok := value.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		key := str(cond, "name")
+		r, ok := cond[readyKey].(bool)
+		if !ok {
+			continue
+		}
+		if last, seen := ready[key]; !seen || (!last && r) {
+			ready[key] = r
+		}
+	}
 }

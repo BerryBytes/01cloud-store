@@ -54,7 +54,7 @@ func (*FakeCIWorkflow) GetBuildImages(namespace string, offset int, limit int) (
 			temp["repository_name"] = rdata.CIRequest.RepositoryImage.Name
 			temp["repository_tag"] = rdata.CIRequest.RepositoryImage.Tag
 			temp["author"] = rdata.CIRequest.Author
-			temp["created_at"] = rdata.Workflow.CreationTimestamp.Time.String()
+			temp["created_at"] = rdata.Workflow.CreationTimestamp.String()
 			images = append(images, temp)
 
 		}

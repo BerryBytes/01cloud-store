@@ -7,6 +7,8 @@ import (
 	"github.com/berrybytes/01cloud-store/constant"
 	"github.com/berrybytes/01cloud-store/model"
 	log "github.com/sirupsen/logrus"
+	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 type MongoReleaseInfo struct{}
@@ -16,7 +18,10 @@ func NewMongoReleaseInfo() *MongoReleaseInfo {
 }
 
 func (c *MongoReleaseInfo) GetData(releaseId string) (*model.K8sRelease, error) {
-	dsnap, err := GetData(constant.CollectionReleaseInfo, releaseId)
+	// CreateData always inserts; take the newest version stored for this release.
+	dsnap, err := GetOneByFilter(constant.CollectionReleaseInfo,
+		bson.D{{Key: "release_id", Value: releaseId}},
+		options.FindOne().SetSort(bson.D{{Key: "version", Value: -1}}))
 	if err != nil {
 		return nil, err
 	}
@@ -50,7 +55,7 @@ func (c *MongoReleaseInfo) GetRevisonData(releaseId string) (*model.RevisionHist
 }
 
 func (c *MongoReleaseInfo) DeleteReleaseMeta(releaseId string) error {
-	err := DeleteData(constant.CollectionReleaseInfo, releaseId)
+	err := DeleteManyByFilter(constant.CollectionReleaseInfo, bson.D{{Key: "release_id", Value: releaseId}})
 	if err != nil {
 		log.Errorf("Store :: %v\n", err)
 		return err

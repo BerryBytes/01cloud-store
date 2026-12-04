@@ -20,9 +20,18 @@ func NewService() *FireService {
 }
 
 func (c *FireService) StoreServiceData(data *corev1.ServiceList, namespace string) error {
-	c.DeleteServiceData(namespace)
+	if err := c.DeleteServiceData(namespace); err != nil {
+		log.Error("Store :: ", err)
+	}
 	cName := fmt.Sprintf("%s-%s", gCloudNS, constant.CollectionHelmService)
-	err := Save(cName, data)
+	// ServiceList has no top-level namespace; add one so DeleteServiceData can find it.
+	doc, err := ConvertDataToMap(data)
+	if err != nil {
+		log.Error("Store :: ", err)
+		return err
+	}
+	doc["namespace"] = namespace
+	err = Save(cName, doc)
 	if err != nil {
 		log.Error("Store :: ", err)
 		return err

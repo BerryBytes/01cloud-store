@@ -3,6 +3,7 @@ package mongodb
 import (
 	"github.com/berrybytes/01cloud-store/constant"
 	"github.com/berrybytes/01cloud-store/model"
+	"go.mongodb.org/mongo-driver/bson"
 )
 
 type MongoCronjob struct {
@@ -22,7 +23,16 @@ func (c *MongoCronjob) GetCronJobStatus(namespace string) ([]map[string]interfac
 }
 
 func (c *MongoCronjob) GetCronJobLogs(namespace string, name string, page int, limit int) ([]map[string]interface{}, error) {
-	cronLogs, err := GetDataByNamespace(constant.CollectionCronJobLog, namespace)
+	cronLogs, err := GetFilteredData(constant.CollectionCronJobLog, model.GetOptions{
+		SortBy:   -1,
+		SortName: "datetime",
+		Limit:    int64(limit),
+		Page:     int64(page),
+		Query: []model.Query{
+			{QueryKey: "namespace", QueryValue: namespace},
+			{QueryKey: "owner", QueryValue: name},
+		},
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +56,11 @@ func (c *MongoCronjob) StoreCronJob(job model.CronJobPublish) error {
 }
 
 func (c *MongoCronjob) DeleteCronJob(namespace string, id uint) error {
-	err := DeleteData(constant.CollectionCronJob, namespace)
+	// CreateData always inserts, so remove every copy stored for this id.
+	err := DeleteManyByFilter(constant.CollectionCronJob, bson.D{
+		{Key: "namespace", Value: namespace},
+		{Key: "id", Value: int64(id)},
+	})
 	if err != nil {
 		return err
 	}
@@ -62,7 +76,10 @@ func (c *MongoCronjob) StoreJob(job model.JobPublish) error {
 }
 
 func (c *MongoCronjob) DeleteCronJobLogs(namespace string, name string) error {
-	err := DeleteByNamespace(constant.CollectionCronJobLog, namespace)
+	err := DeleteManyByFilter(constant.CollectionCronJobLog, bson.D{
+		{Key: "namespace", Value: namespace},
+		{Key: "owner", Value: name},
+	})
 	if err != nil {
 		return err
 	}
