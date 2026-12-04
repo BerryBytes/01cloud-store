@@ -4,6 +4,7 @@ import (
 	"github.com/berrybytes/01cloud-store/constant"
 	"github.com/berrybytes/01cloud-store/model"
 	log "github.com/sirupsen/logrus"
+	"go.mongodb.org/mongo-driver/bson"
 	corev1 "k8s.io/api/core/v1"
 )
 
@@ -33,7 +34,11 @@ func (c *MongoStorage) DeleteStorageDataAll(namespace string) error {
 
 // DeleteStorageDataById implements store.StorageInterface
 func (c *MongoStorage) DeleteStorageDataById(namespace string, id uint) error {
-	err := DeleteData(constant.CollectionStorageInfo, namespace)
+	// CreateData always inserts, so remove every copy stored for this id.
+	err := DeleteManyByFilter(constant.CollectionStorageInfo, bson.D{
+		{Key: "namespace", Value: namespace},
+		{Key: "id", Value: int64(id)},
+	})
 	if err != nil {
 		return err
 	}
@@ -52,7 +57,9 @@ func (c *MongoStorage) GetStorageState(namespace string) ([]map[string]interface
 
 // SetStorageData implements store.StorageInterface
 func (c *MongoStorage) SetStorageData(namespace string, data *corev1.PersistentVolumeClaimList) {
-	c.DeleteStorageData(namespace)
+	if err := c.DeleteStorageData(namespace); err != nil {
+		log.Error("Store :: ", err)
+	}
 	js := struct {
 		Namespace string
 		Data      *corev1.PersistentVolumeClaimList

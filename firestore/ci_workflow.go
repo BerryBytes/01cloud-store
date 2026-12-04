@@ -158,8 +158,6 @@ func (c *FireCIWorkflow) GetWorkflowCount(namespace, startdate, enddate string) 
 		if createdDate.After(datestart) && createdDate.Before(dateend) {
 			events = append(events, &meta)
 		}
-		return len(events), nil
-
 	}
 	return len(events), nil
 }
@@ -201,7 +199,7 @@ func (c *FireCIWorkflow) GetBuildImages(namespace string, offset int, limit int)
 			temp["repository_name"] = meta.CIRequest.RepositoryImage.Name
 			temp["repository_tag"] = meta.CIRequest.RepositoryImage.Tag
 			temp["author"] = meta.CIRequest.Author
-			temp["created_at"] = meta.Workflow.CreationTimestamp.Time.String()
+			temp["created_at"] = meta.Workflow.CreationTimestamp.String()
 			images = append(images, temp)
 		}
 	}
@@ -271,8 +269,8 @@ func (controller *FireCIWorkflow) StorePodData(data model.PodLogsData) error {
 		out := map[string]interface{}{
 			"logs": append(response["logs"].([]interface{}), map[string]interface{}{
 				"log":  data.Log.Log,
-				"step": data.Log.LogSteps.Step,
-				"type": data.Log.LogSteps.Type,
+				"step": data.Log.Step,
+				"type": data.Log.Type,
 			}),
 		}
 		err := Update(cName, data.Name, out)
@@ -286,8 +284,8 @@ func (controller *FireCIWorkflow) StorePodData(data model.PodLogsData) error {
 			"name":      data.Name,
 			"logs": []interface{}{map[string]interface{}{
 				"log":  data.Log.Log,
-				"step": data.Log.LogSteps.Step,
-				"type": data.Log.LogSteps.Type,
+				"step": data.Log.Step,
+				"type": data.Log.Type,
 			}},
 		}
 		err := Update(cName, data.Name, out)

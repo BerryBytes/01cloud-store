@@ -12,7 +12,17 @@ func NewService() *MongoService {
 }
 
 func (c *MongoService) StoreServiceData(data *corev1.ServiceList, namespace string) error {
-	err := CreateData(constant.CollectionHelmService, data)
+	// Replace the namespace's previous snapshot, as the firestore store does.
+	if err := c.DeleteServiceData(namespace); err != nil {
+		return err
+	}
+	// ServiceList has no top-level namespace; add one so DeleteServiceData can find it.
+	doc, err := toMap(data)
+	if err != nil {
+		return err
+	}
+	doc["namespace"] = namespace
+	err = CreateData(constant.CollectionHelmService, doc)
 	if err != nil {
 		return err
 	}
