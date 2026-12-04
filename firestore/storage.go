@@ -89,7 +89,7 @@ func (c *FireStorage) DeleteStorageDataAll(namespace string) error {
 	cName := fmt.Sprintf("%s-%s", gCloudNS, constant.CollectionStorageInfo)
 	err := DeleteAll(cName, namespace)
 	if err != nil {
-		log.Error("err %v", err)
+		log.Errorf("err %v", err)
 		return err
 	}
 	return nil

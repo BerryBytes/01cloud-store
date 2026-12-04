@@ -112,13 +112,13 @@ func (c *FireCronJob) DeleteCronJobLogs(namespace string, name string) error {
 		Where("namespace", "==", namespace).
 		Where("owner", "==", name).Documents(ctx).GetAll()
 	if err != nil {
-		log.Error("err %v", err)
+		log.Errorf("err %v", err)
 		return err
 	}
 	for _, doc := range docs {
 		_, err = doc.Ref.Delete(ctx)
 		if err != nil {
-			log.Error("err %v", err)
+			log.Errorf("err %v", err)
 			return err
 		}
 	}

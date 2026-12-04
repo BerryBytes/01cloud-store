@@ -31,7 +31,7 @@ func (c *FireLoadbalancer) StoreLoadBalancerStatus(ns string, data map[string]in
 	cName := fmt.Sprintf("%s-%s", gCloudNS, constant.CollectionLoadBalancerDetail)
 	err := SaveOne(cName, ns, data)
 	if err != nil {
-		log.Error("Store :: %v\n", err)
+		log.Errorf("Store :: %v\n", err)
 		return err
 	}
 	return nil

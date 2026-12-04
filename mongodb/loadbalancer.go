@@ -25,7 +25,7 @@ func (c *MongoLoadbalancer) StoreLoadBalancerStatus(ns string, data map[string]i
 	if err != nil {
 		err = CreateData(constant.CollectionLoadBalancerDetail, data)
 		if err != nil {
-			log.Error("Store:: %v\n", err)
+			log.Errorf("Store:: %v\n", err)
 			return err
 		}
 		return nil
