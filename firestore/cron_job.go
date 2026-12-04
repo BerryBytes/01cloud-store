@@ -86,7 +86,7 @@ func (c *FireCronJob) StoreCronJob(job model.CronJobPublish) error {
 
 func (c *FireCronJob) DeleteCronJob(namespace string, id uint) error {
 	cName := fmt.Sprintf("%s-%s", gCloudNS, constant.CollectionCronJob)
-	dName := fmt.Sprintf("%q-%q", namespace, id)
+	dName := fmt.Sprintf("%s-%d", namespace, id)
 	err := DeleteOne(cName, dName)
 	if err != nil {
 		log.Error("Store :: ", err)
