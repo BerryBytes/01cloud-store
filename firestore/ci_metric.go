@@ -34,7 +34,7 @@ func (c *FireCImetric) GetCiMetrics(namespace string) (map[string]interface{}, e
 func (controller *FireCImetric) UpdateMetrics(namespace string, metric string) error {
 	cName := fmt.Sprintf("%s-%s", gCloudNS, constant.CollectionCiMetrics)
 	data, err := GetOne(cName, namespace)
-	d := model.CIMetrics{}
+	d := model.CIMetrics{Name: namespace}
 	if err == nil && data != nil {
 		log.Debug("Store :: Updating Record to metrics")
 		jsonData, err := json.Marshal(data)
@@ -78,7 +78,7 @@ func (controller *FireCImetric) UpdateMetrics(namespace string, metric string) e
 
 func (controller *FireCImetric) DeleteMetrics(namespace string) error {
 	cName := fmt.Sprintf("%s-%s", gCloudNS, constant.CollectionCiMetrics)
-	err := DeleteAll(cName, namespace)
+	err := DeleteDoc(cName, namespace)
 	if err != nil {
 		log.Error("Store :: ", err)
 		return err

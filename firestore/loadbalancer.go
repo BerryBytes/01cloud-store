@@ -29,9 +29,16 @@ func (c *FireLoadbalancer) GetLoadbalancerStatus(namespace string) (map[string]i
 
 func (c *FireLoadbalancer) StoreLoadBalancerStatus(ns string, data map[string]interface{}) error {
 	cName := fmt.Sprintf("%s-%s", gCloudNS, constant.CollectionLoadBalancerDetail)
-	err := SaveOne(cName, ns, data)
+	doc := make(map[string]interface{}, len(data)+1)
+	for k, v := range data {
+		doc[k] = v
+	}
+	if _, ok := doc["namespace"]; !ok {
+		doc["namespace"] = ns
+	}
+	err := SaveOne(cName, ns, doc)
 	if err != nil {
-		log.Error("Store :: %v\n", err)
+		log.Errorf("Store :: %v\n", err)
 		return err
 	}
 	return nil
@@ -39,7 +46,7 @@ func (c *FireLoadbalancer) StoreLoadBalancerStatus(ns string, data map[string]in
 
 func (c *FireLoadbalancer) DeleteLoadbalancer(namespace string) error {
 	cName := fmt.Sprintf("%s-%s", gCloudNS, constant.CollectionLoadBalancerDetail)
-	err := DeleteAll(cName, namespace)
+	err := DeleteDoc(cName, namespace)
 	if err != nil {
 		log.Error("Store :: ", err)
 		return err

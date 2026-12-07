@@ -38,13 +38,15 @@ func (c *FireStorage) GetStorageState(namespace string) ([]map[string]interface{
 }
 
 func (c *FireStorage) SetStorageData(namespace string, data *corev1.PersistentVolumeClaimList) {
-	c.DeleteStorageData(namespace)
-	js := struct {
-		Namespace string
-		Data      *corev1.PersistentVolumeClaimList
-	}{
-		Namespace: namespace,
-		Data:      data,
+	if err := c.DeleteStorageData(namespace); err != nil {
+		log.Error("Store :: ", err)
+	}
+	// Write "namespace" (queried by GetStorageState/DeleteAll) and keep the
+	// legacy "Namespace" and "Data" keys for existing readers.
+	js := map[string]interface{}{
+		"namespace": namespace,
+		"Namespace": namespace,
+		"Data":      data,
 	}
 	cName := fmt.Sprintf("%s-%s", gCloudNS, constant.CollectionStorageInfo)
 	err := Save(cName, js)
@@ -89,7 +91,7 @@ func (c *FireStorage) DeleteStorageDataAll(namespace string) error {
 	cName := fmt.Sprintf("%s-%s", gCloudNS, constant.CollectionStorageInfo)
 	err := DeleteAll(cName, namespace)
 	if err != nil {
-		log.Error("err %v", err)
+		log.Errorf("err %v", err)
 		return err
 	}
 	return nil

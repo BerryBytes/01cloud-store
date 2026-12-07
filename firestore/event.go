@@ -47,5 +47,9 @@ func (c *FireEvent) DeleteEventData(namespace string) error {
 		log.Error("Store :: ", err)
 		return nil
 	}
+	// k8s events store their namespace under metadata.namespace.
+	if err := DeleteWhere(cName, "metadata.namespace", namespace); err != nil {
+		log.Error("Store :: ", err)
+	}
 	return nil
 }
